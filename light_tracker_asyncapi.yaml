@@ -1,0 +1,152 @@
+asyncapi: 3.0.0
+info:
+  title: Light Tracker Digital Twin Interoperability Contract
+  version: 1.0.0
+  description: >
+    AsyncAPI specification defining the telemetry and control schemas exchanged 
+    between ROS 2 Humble and Unity 3D via ROS-TCP-Endpoint for the Light Tracker Digital Twin.
+
+servers:
+  ros_tcp_endpoint:
+    host: 127.0.0.1
+    port: 10000
+    protocol: ros2-tcp
+    description: ROS 2 TCP Endpoint bridge node running in ROS 2.
+
+channels:
+  lightTracker/telemetry:
+    address: /light_tracker/telemetry
+    messages:
+      TelemetryMessage:
+        $ref: '#/components/messages/TelemetryData'
+
+  lightTracker/controlCommand:
+    address: /light_tracker/control_cmd
+    messages:
+      ControlMessage:
+        $ref: '#/components/messages/ControlCommandData'
+
+  lightTracker/heartbeat:
+    address: /light_tracker/heartbeat
+    messages:
+      HeartbeatMessage:
+        $ref: '#/components/messages/HeartbeatData'
+
+operations:
+  publishTelemetry:
+    action: receive
+    channel:
+      $ref: '#/channels/lightTracker~1telemetry'
+    summary: Unity receives LDR array readings and physical pan/tilt servo angles from ROS 2.
+
+  sendControlCommand:
+    action: send
+    channel:
+      $ref: '#/channels/lightTracker~1controlCommand'
+    summary: Unity publishes manual pan/tilt overrides or operating mode changes to ROS 2.
+
+  monitorHeartbeat:
+    action: receive
+    channel:
+      $ref: '#/channels/lightTracker~1heartbeat'
+    summary: Unity receives connection vitality status from ROS 2.
+
+components:
+  messages:
+    TelemetryData:
+      name: TelemetryData
+      title: Light Tracker Telemetry
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TelemetryPayload'
+
+    ControlCommandData:
+      name: ControlCommandData
+      title: Light Tracker Control Command
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/ControlPayload'
+
+    HeartbeatData:
+      name: HeartbeatData
+      title: System Heartbeat Status
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/HeartbeatPayload'
+
+  schemas:
+    TelemetryPayload:
+      type: object
+      properties:
+        timestamp:
+          type: number
+          format: float
+          description: Epoch timestamp in seconds.
+        ldr_top_left:
+          type: integer
+          description: ADC reading (0-4095) for top-left light sensor.
+        ldr_top_right:
+          type: integer
+          description: ADC reading (0-4095) for top-right light sensor.
+        ldr_bottom_left:
+          type: integer
+          description: ADC reading (0-4095) for bottom-left light sensor.
+        ldr_bottom_right:
+          type: integer
+          description: ADC reading (0-4095) for bottom-right light sensor.
+        current_pan_angle:
+          type: number
+          format: float
+          description: Current pan servo angle in degrees (0 to 180).
+        current_tilt_angle:
+          type: number
+          format: float
+          description: Current tilt servo angle in degrees (0 to 180).
+        mode:
+          type: string
+          enum: [AUTO, MANUAL]
+          description: Current operating state of the physical tracker.
+      required:
+        - timestamp
+        - ldr_top_left
+        - ldr_top_right
+        - ldr_bottom_left
+        - ldr_bottom_right
+        - current_pan_angle
+        - current_tilt_angle
+        - mode
+
+    ControlPayload:
+      type: object
+      properties:
+        target_pan_angle:
+          type: number
+          format: float
+          description: Desired pan angle in manual mode.
+        target_tilt_angle:
+          type: number
+          format: float
+          description: Desired tilt angle in manual mode.
+        enable_auto_mode:
+          type: boolean
+          description: True to switch system back to autonomous tracking.
+      required:
+        - target_pan_angle
+        - target_tilt_angle
+        - enable_auto_mode
+
+    HeartbeatPayload:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [OK, WARN, ERROR]
+        sequence:
+          type: integer
+        uptime_seconds:
+          type: number
+          format: float
+      required:
+        - status
+        - sequence
+        - uptime_seconds
